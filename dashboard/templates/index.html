@@ -3,22 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sensor Console — Hackathon Starter</title>
+  <title>PantryScale</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
   <style>
     :root {
-      --bg: #0b0e0c;
-      --panel: #121613;
-      --line: #232925;
-      --text: #d7ddd9;
-      --amber: #ffb454;
-      --green: #5fd068;
-      --red: #ff6b5c;
+      --bg:     #0b0e0c;
+      --panel:  #121613;
+      --line:   #232925;
+      --text:   #d7ddd9;
+      --muted:  #8a9590;
+      --amber:  #ffb454;
+      --green:  #5fd068;
+      --blue:   #7cc7ff;
+      --red:    #ff6b5c;
     }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
       font-family: "IBM Plex Mono", monospace;
@@ -26,15 +30,45 @@
       color: var(--text);
       padding: 2rem;
     }
-    .wrap { max-width: 760px; margin: 0 auto; }
-    h1 {
-      font-size: 1.4rem;
-      letter-spacing: 0.04em;
-      margin-bottom: 0.25rem;
-    }
-    h1::before { content: "// "; color: var(--green); }
-    .sub { color: #8a9590; font-size: 0.85rem; margin-bottom: 1.5rem; }
 
+    .wrap { max-width: 800px; margin: 0 auto; }
+
+    /* ── Header ── */
+    header { margin-bottom: 2rem; }
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin: 0 0 0.2rem;
+      color: var(--amber);
+    }
+    h1 .scale-icon { margin-right: 0.4rem; }
+    .sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin: 0;
+    }
+    .sub .comment { color: var(--green); }
+
+    /* ── Status bar ── */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+    }
+    .status-dot {
+      display: inline-block;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: blink 2s infinite;
+    }
+    @keyframes blink { 50% { opacity: 0.25; } }
+
+    /* ── Stat tiles ── */
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
@@ -47,9 +81,22 @@
       border-radius: 10px;
       padding: 0.9rem 1rem;
     }
-    .stat .label { font-size: 0.7rem; color: #8a9590; text-transform: uppercase; letter-spacing: 0.08em; }
-    .stat .value { font-size: 1.6rem; color: var(--amber); margin-top: 0.25rem; }
+    .stat .label {
+      font-size: 0.68rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .stat .value {
+      font-size: 1.7rem;
+      font-weight: 700;
+      color: var(--amber);
+      margin-top: 0.2rem;
+    }
+    .stat .value.green { color: var(--green); }
+    .stat .value.blue  { color: var(--blue); }
 
+    /* ── Panel ── */
     .panel {
       border: 1px solid var(--line);
       background: var(--panel);
@@ -58,72 +105,230 @@
       margin-bottom: 1.25rem;
     }
     .panel h2 {
-      font-size: 0.9rem;
+      font-size: 0.8rem;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: #8a9590;
-      margin: 0 0 1rem 0;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin: 0 0 1rem;
     }
 
+    /* ── Progress bar ── */
+    .progress-wrap { margin-top: 0.25rem; }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+    .progress-track {
+      height: 10px;
+      background: var(--line);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 6px;
+      background: var(--green);
+      transition: width 0.6s ease, background 0.4s ease;
+      width: 0%;
+    }
+    .progress-fill.warn  { background: var(--amber); }
+    .progress-fill.crit  { background: var(--red); }
+
+    /* ── Alerts ── */
     .alert {
       border: 1px solid var(--red);
       color: var(--red);
       border-radius: 8px;
-      padding: 0.6rem 0.9rem;
-      font-size: 0.85rem;
+      padding: 0.55rem 0.9rem;
+      font-size: 0.82rem;
       margin-bottom: 0.5rem;
     }
 
-    .servo-row { display: flex; align-items: center; gap: 1rem; }
-    input[type="range"] { flex: 1; }
-    .servo-val { width: 4ch; text-align: right; color: var(--green); }
-
-    .status-dot {
-      display: inline-block;
-      width: 8px; height: 8px;
-      border-radius: 50%;
-      background: var(--green);
-      margin-right: 0.4rem;
-      animation: blink 2s infinite;
+    /* ── Form elements ── */
+    .form-row {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      margin-bottom: 0.75rem;
     }
-    @keyframes blink { 50% { opacity: 0.3; } }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+    .form-group label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    input[type="text"],
+    input[type="number"] {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      padding: 0.45rem 0.7rem;
+      width: 160px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input[type="text"]:focus,
+    input[type="number"]:focus {
+      border-color: var(--amber);
+    }
+
+    button {
+      background: transparent;
+      border: 1px solid var(--green);
+      border-radius: 6px;
+      color: var(--green);
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.82rem;
+      letter-spacing: 0.05em;
+      padding: 0.45rem 1rem;
+      transition: background 0.15s, color 0.15s;
+    }
+    button:hover {
+      background: var(--green);
+      color: var(--bg);
+    }
+    button.amber {
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+    button.amber:hover {
+      background: var(--amber);
+      color: var(--bg);
+    }
+
+    /* ── Suggestions box ── */
+    .suggest-box {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0.9rem 1rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.6;
+      min-height: 3rem;
+      white-space: pre-wrap;
+    }
+    .suggest-box.loading { color: var(--amber); }
+    .suggest-box.loaded  { color: var(--text); }
+    .suggest-box.error   { color: var(--red); }
+
+    /* ── Item selector ── */
+    #item-select-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    #current-item {
+      color: var(--amber);
+      font-weight: 700;
+      font-size: 1rem;
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <h1>SENSOR CONSOLE</h1>
-    <p class="sub"><span class="status-dot"></span>polling /api/latest every 1.5s — waiting for ESP32 data</p>
 
-    <div class="grid" id="stat-grid">
-      <!-- Filled dynamically based on whatever keys your ESP32 sends -->
+    <!-- ── Header ── -->
+    <header>
+      <h1><span class="scale-icon">⚖</span>PantryScale</h1>
+      <p class="sub"><span class="comment">// </span>weight-based pantry intelligence</p>
+    </header>
+
+    <!-- ── Status ── -->
+    <div class="status-bar">
+      <span class="status-dot"></span>
+      <span id="status-text">polling /api/latest every 1.5 s — waiting for scale data</span>
     </div>
 
+    <!-- ── Live stat tiles ── -->
+    <div class="grid" id="stat-grid"></div>
+
+    <!-- ── Alerts ── -->
     <div id="alerts"></div>
 
+    <!-- ── Percent-full ── -->
+    <div class="panel" id="pct-panel">
+      <h2>Inventory Level</h2>
+      <div id="item-select-row">
+        Item: <span id="current-item">—</span>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span>0 g</span>
+          <span id="pct-label">—</span>
+          <span id="full-label">full</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Weight history chart ── -->
     <div class="panel">
-      <h2>Live Readings</h2>
+      <h2>Weight History (g)</h2>
       <canvas id="chart" height="180"></canvas>
     </div>
 
-    {% if esp32_configured %}
+    <!-- ── Calibration ── -->
     <div class="panel">
-      <h2>Servo Control</h2>
-      <div class="servo-row">
-        <input type="range" id="servo" min="0" max="180" value="90" />
-        <span class="servo-val" id="servo-val">90°</span>
+      <h2>Calibrate Full Weight</h2>
+      <p style="font-size:0.78rem;color:var(--muted);margin:0 0 0.9rem;">
+        Place a full container on the scale, then set its weight here to
+        establish the 100 % baseline for the inventory bar.
+      </p>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Item name</label>
+          <input type="text" id="cal-item" placeholder="Oats" />
+        </div>
+        <div class="form-group">
+          <label>Full weight (g)</label>
+          <input type="number" id="cal-weight" placeholder="500" min="1" />
+        </div>
+        <button onclick="calibrate()">Set baseline</button>
+      </div>
+      <div id="cal-status" style="font-size:0.78rem;color:var(--muted);"></div>
+    </div>
+
+    <!-- ── Recipe suggestions ── -->
+    <div class="panel">
+      <h2>Recipe Ideas</h2>
+      <p style="font-size:0.78rem;color:var(--muted);margin:0 0 0.9rem;">
+        Ask the AI for recipes scaled to what's left in the bin.
+      </p>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Item (optional)</label>
+          <input type="text" id="suggest-item" placeholder="uses latest" />
+        </div>
+        <button class="amber" onclick="getSuggestion()">Get recipe ideas</button>
+      </div>
+      <div class="suggest-box" id="suggest-box">
+        Hit "Get recipe ideas" to ask the AI what to cook with what you have.
       </div>
     </div>
-    {% else %}
-    <div class="panel">
-      <h2>Servo Control</h2>
-      <p class="sub" style="margin:0">
-        Set ESP32_SERVO_URL in dashboard/.env and restart to enable the servo slider.
-      </p>
-    </div>
-    {% endif %}
-  </div>
+
+  </div><!-- /.wrap -->
 
   <script>
+    // ── Chart setup ────────────────────────────────────────────────────────
     const ctx = document.getElementById('chart');
     const chart = new Chart(ctx, {
       type: 'line',
@@ -132,36 +337,62 @@
         responsive: true,
         animation: false,
         scales: {
-          x: { ticks: { color: '#8a9590' }, grid: { color: '#232925' } },
-          y: { ticks: { color: '#8a9590' }, grid: { color: '#232925' } },
+          x: { ticks: { color: '#8a9590', maxTicksLimit: 10 }, grid: { color: '#232925' } },
+          y: {
+            ticks: { color: '#8a9590' },
+            grid:  { color: '#232925' },
+            title: { display: true, text: 'grams (g)', color: '#8a9590', font: { size: 11 } },
+          },
         },
-        plugins: { legend: { labels: { color: '#d7ddd9' } } },
+        plugins: { legend: { labels: { color: '#d7ddd9', font: { size: 11 } } } },
       },
     });
 
-    const COLORS = ['#ffb454', '#5fd068', '#7cc7ff', '#ff6b5c'];
-    const SKIP_KEYS = new Set(['timestamp', 'alerts']);
+    const COLORS   = ['#ffb454', '#5fd068', '#7cc7ff', '#ff6b5c'];
+    const SKIP_KEYS = new Set(['timestamp', 'alerts', 'item', 'percent_full']);
 
+    let lastItem = null;
+
+    // ── Polling ────────────────────────────────────────────────────────────
     async function poll() {
       try {
-        const res = await fetch('/api/latest');
-        const data = await res.json();
+        const [histRes, pctRes] = await Promise.all([
+          fetch('/api/latest'),
+          fetch('/api/percentage'),
+        ]);
+        const data  = await histRes.json();
+        const pcts  = await pctRes.json();
+
         if (data.length === 0) return;
-
         const latest = data[data.length - 1];
+        lastItem = latest.item || null;
 
-        // Stat tiles
+        // ── Status text
+        document.getElementById('status-text').textContent =
+          `last reading: ${new Date(latest.timestamp * 1000).toLocaleTimeString()} — ${lastItem || 'unknown item'}`;
+
+        // ── Stat tiles
         const grid = document.getElementById('stat-grid');
         grid.innerHTML = '';
-        Object.entries(latest).forEach(([key, val]) => {
-          if (SKIP_KEYS.has(key)) return;
+        const tileKeys = [
+          ['weight_g', 'Weight (g)', ''],
+          ['item', 'Item', 'blue'],
+          ['percent_full', '% Full', 'green'],
+        ];
+        tileKeys.forEach(([key, label, cls]) => {
+          const val = latest[key];
+          if (val === undefined || val === null) return;
           const tile = document.createElement('div');
           tile.className = 'stat';
-          tile.innerHTML = `<div class="label">${key}</div><div class="value">${typeof val === 'number' ? val.toFixed(1) : val}</div>`;
+          const disp = key === 'weight_g'    ? val.toFixed(1) + ' g'
+                     : key === 'percent_full' ? val.toFixed(1) + '%'
+                     : val;
+          tile.innerHTML = `<div class="label">${label}</div>` +
+                           `<div class="value ${cls}">${disp}</div>`;
           grid.appendChild(tile);
         });
 
-        // Alerts
+        // ── Alerts
         const alertsEl = document.getElementById('alerts');
         alertsEl.innerHTML = '';
         (latest.alerts || []).forEach((msg) => {
@@ -171,40 +402,101 @@
           alertsEl.appendChild(div);
         });
 
-        // Chart — one dataset per numeric key
-        const keys = Object.keys(latest).filter((k) => !SKIP_KEYS.has(k) && typeof latest[k] === 'number');
-        chart.data.labels = data.map((d) => new Date(d.timestamp * 1000).toLocaleTimeString());
-        chart.data.datasets = keys.map((key, i) => ({
-          label: key,
-          data: data.map((d) => d[key]),
+        // ── Progress bar (uses /api/percentage)
+        if (lastItem && pcts[lastItem] !== undefined) {
+          const pct = pcts[lastItem];
+          const fill = document.getElementById('progress-fill');
+          fill.style.width = pct + '%';
+          fill.className = 'progress-fill' +
+            (pct < 15 ? ' crit' : pct < 30 ? ' warn' : '');
+          document.getElementById('pct-label').textContent = pct.toFixed(1) + '% full';
+          document.getElementById('current-item').textContent = lastItem;
+        } else if (lastItem) {
+          document.getElementById('current-item').textContent = lastItem;
+          document.getElementById('pct-label').textContent = 'not calibrated';
+        }
+
+        // ── Chart — weight_g over time, one line per item
+        const itemNames = [...new Set(data.map(d => d.item).filter(Boolean))];
+        chart.data.labels = data.map(d =>
+          new Date(d.timestamp * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        );
+        chart.data.datasets = itemNames.map((name, i) => ({
+          label: name,
+          data: data.map(d => d.item === name ? d.weight_g : null),
           borderColor: COLORS[i % COLORS.length],
+          backgroundColor: COLORS[i % COLORS.length] + '18',
           tension: 0.3,
           pointRadius: 0,
+          spanGaps: false,
         }));
         chart.update();
+
       } catch (e) {
         console.error('poll failed', e);
       }
     }
+
     setInterval(poll, 1500);
     poll();
 
-    // Servo slider
-    const servo = document.getElementById('servo');
-    if (servo) {
-      const valEl = document.getElementById('servo-val');
-      let timeout;
-      servo.addEventListener('input', () => {
-        valEl.textContent = servo.value + '°';
-        clearTimeout(timeout);
-        timeout = setTimeout(() => {
-          fetch('/api/command', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ angle: parseInt(servo.value, 10) }),
-          });
-        }, 150);
-      });
+    // ── Calibration ────────────────────────────────────────────────────────
+    async function calibrate() {
+      const item     = document.getElementById('cal-item').value.trim();
+      const weight_g = parseFloat(document.getElementById('cal-weight').value);
+      const status   = document.getElementById('cal-status');
+
+      if (!item || isNaN(weight_g) || weight_g <= 0) {
+        status.style.color = 'var(--red)';
+        status.textContent = 'Please enter a valid item name and weight.';
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/calibrate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ item, weight_g }),
+        });
+        const json = await res.json();
+        if (res.ok) {
+          status.style.color = 'var(--green)';
+          status.textContent = `✓ ${json.item} calibrated — full weight set to ${json.full_weight_g} g`;
+        } else {
+          status.style.color = 'var(--red)';
+          status.textContent = '✗ ' + (json.error || 'Unknown error');
+        }
+      } catch (e) {
+        status.style.color = 'var(--red)';
+        status.textContent = '✗ Request failed: ' + e.message;
+      }
+    }
+
+    // ── Recipe suggestions ─────────────────────────────────────────────────
+    async function getSuggestion() {
+      const itemInput = document.getElementById('suggest-item').value.trim();
+      const box       = document.getElementById('suggest-box');
+      const item      = itemInput || lastItem || '';
+
+      box.className = 'suggest-box loading';
+      box.textContent = 'Asking the AI for ideas…';
+
+      try {
+        const url = '/api/suggest' + (item ? `?item=${encodeURIComponent(item)}` : '');
+        const res  = await fetch(url);
+        const json = await res.json();
+
+        if (res.ok) {
+          box.className = 'suggest-box loaded';
+          box.textContent = json.suggestion;
+        } else {
+          box.className = 'suggest-box error';
+          box.textContent = '✗ ' + (json.error || 'Unknown error');
+        }
+      } catch (e) {
+        box.className = 'suggest-box error';
+        box.textContent = '✗ Request failed: ' + e.message;
+      }
     }
   </script>
 </body>
